@@ -58,6 +58,7 @@ class ScraperService
 
     /**
      * Wolt mənbəsi üçün sınanacaq URL siyahısı (əsas + fallback_urls + fallback_variants + url_template).
+     * /venue/ URL-ləri üçün /restaurant/ variantı avtomatik olaraq fallback kimi əlavə edilir.
      *
      * @param  array<string, mixed>  $config
      * @return list<string>
@@ -104,6 +105,14 @@ class ScraperService
             }
         }
 
+        // /venue/ → /restaurant/ avtomatik fallback (Wolt bu iki URL arasında redirect edə bilər)
+        if ($base !== '') {
+            $restaurantFallback = $this->venueToRestaurantUrl($base);
+            if ($restaurantFallback !== null) {
+                $urls[] = $this->injectVariantPlaceholder($restaurantFallback, $columnVariant);
+            }
+        }
+
         $out = [];
         foreach ($urls as $u) {
             if ($u !== '' && ! in_array($u, $out, true)) {
@@ -112,6 +121,19 @@ class ScraperService
         }
 
         return $out;
+    }
+
+    /**
+     * /venue/ → /restaurant/ URL dönüşümü. Wolt /venue/ linkini /restaurant/-ə redirect edərsə,
+     * bu metod fallback URL qaytarır; əks halda null.
+     */
+    private function venueToRestaurantUrl(string $url): ?string
+    {
+        if (str_contains($url, '/venue/')) {
+            return str_replace('/venue/', '/restaurant/', $url);
+        }
+
+        return null;
     }
 
     /**
