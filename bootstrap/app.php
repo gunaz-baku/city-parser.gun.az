@@ -17,12 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule): void {
-        // Cümə axşamı = Thursday, 06:00 UTC+4 (Asia/Baku)
+        // Cümə axşamı = Thursday, 12:00 UTC+4 (Asia/Baku)
         $tz = 'Asia/Baku';
         $schedule->call(fn () => StartParserJob::dispatch('wolt'))
-            ->thursdays()->at('10:00')->timezone($tz)->name('parser:wolt');
+            ->thursdays()->at('12:00')->timezone($tz)->name('parser:wolt');
         $schedule->call(fn () => StartParserJob::dispatch('bina'))
-            ->thursdays()->at('10:00')->timezone($tz)->name('parser:bina');
+            ->thursdays()->at('12:00')->timezone($tz)->name('parser:bina');
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
