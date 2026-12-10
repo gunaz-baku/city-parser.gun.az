@@ -1,9 +1,14 @@
 <?php
 
+use App\Jobs\AggregateBasketSnapshotsJob;
+use App\Jobs\AggregatePricesJob;
+use App\Jobs\FinalizeParserRunJob;
+use App\Jobs\PushSnapshotsToGunAzJob;
 use App\Jobs\StartParserJob;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 
 Artisan::command('inspire', function () {
@@ -32,6 +37,40 @@ Artisan::command('parser:run {type : Parser növü: wolt və ya bina}', function
 
     return 0;
 })->purpose('Parser testi — Wolt/Bina pipeline-ını başladır');
+
+Artisan::command('parser:finalize-run {run_id : parser_runs.id}', function (): int {
+    $runId = (int) $this->argument('run_id');
+    $run = DB::table('parser_runs')->where('id', $runId)->first();
+    if ($run === null) {
+        $this->error("parser_runs.id={$runId} tapılmadı.");
+
+        return 1;
+    }
+
+    if ((string) $run->status !== 'running') {
+        $this->error("Run #{$runId} artıq bağlanıb (status: {$run->status}).");
+
+        return 1;
+    }
+
+    $batchId = DB::table('job_batches')->where('name', $run->parser_type.'-parse-'.$runId)->value('id');
+    if ($batchId === null) {
+        $this->error("Run #{$runId} üçün batch tapılmadı ({$run->parser_type}-parse-{$runId}).");
+
+        return 1;
+    }
+
+    Bus::chain([
+        new AggregatePricesJob($runId),
+        new AggregateBasketSnapshotsJob($runId),
+        new PushSnapshotsToGunAzJob($runId),
+        new FinalizeParserRunJob($runId, (string) $batchId),
+    ])->dispatch();
+
+    $this->info("Run #{$runId}: aggregate → basket → push → finalize növbəyə göndərildi.");
+
+    return 0;
+})->purpose('İlişib qalmış parser run-ı (status running) yekunlaşdırır');
 
 Artisan::command('parser:ensure-basic-user', function (): int {
     $email = (string) config('parser_api.basic_username', '');

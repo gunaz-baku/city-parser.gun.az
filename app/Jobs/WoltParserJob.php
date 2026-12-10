@@ -88,7 +88,7 @@ class WoltParserJob implements ShouldQueue
         Bus::batch($jobs)
             ->name('wolt-parse-'.$runId)
             ->allowFailures()
-            ->then(function (Batch $batch) use ($runId): void {
+            ->finally(function (Batch $batch) use ($runId): void {
                 Bus::chain([
                     new AggregatePricesJob($runId),
                     new AggregateBasketSnapshotsJob($runId),

@@ -38,6 +38,17 @@ trait HandlesParserRunLifecycle
         return $out;
     }
 
+    protected function parserRunSnapshotDate(object $run): string
+    {
+        $tz = (string) config('parsers.snapshot_timezone', 'Asia/Baku');
+
+        if (empty($run->started_at)) {
+            return now($tz)->toDateString();
+        }
+
+        return Carbon::parse($run->started_at)->setTimezone($tz)->toDateString();
+    }
+
     protected function createParserRun(string $parserType, string $triggerType = 'cron'): ?int
     {
         if (! Schema::hasTable('parser_runs')) {

@@ -25,13 +25,12 @@ class AggregatePricesJob implements ShouldQueue
 
     public function handle(PriceAggregatorService $aggregator): void
     {
-        $tz = (string) config('parsers.snapshot_timezone', 'Asia/Baku');
-        $snapshotDate = now($tz)->toDateString();
-
         $run = DB::table('parser_runs')->where('id', $this->parserRunId)->first();
         if ($run === null) {
             return;
         }
+
+        $snapshotDate = $this->parserRunSnapshotDate($run);
 
         $positionIds = DB::table('source_price_results')
             ->where('parser_run_id', $this->parserRunId)

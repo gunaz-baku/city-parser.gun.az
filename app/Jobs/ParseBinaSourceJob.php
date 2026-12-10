@@ -66,7 +66,17 @@ class ParseBinaSourceJob implements ShouldQueue
             ->first();
 
         if ($source === null) {
-            throw new \RuntimeException("price_source tapılmadı: {$this->priceSourceId}");
+            $this->recordParserRunError(
+                $this->parserRunId,
+                'source_missing',
+                "price_source tapılmadı: {$this->priceSourceId} (run zamanı silinib)",
+                null,
+                null,
+                null,
+                ['job' => 'ParseBinaSourceJob', 'price_source_id' => $this->priceSourceId],
+            );
+
+            return;
         }
 
         if (Schema::hasColumn('price_sources', 'source_type') && (string) ($source->source_type ?? '') !== 'bina') {

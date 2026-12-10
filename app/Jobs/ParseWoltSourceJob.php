@@ -85,7 +85,17 @@ class ParseWoltSourceJob implements ShouldQueue
             ->first();
 
         if ($row === null) {
-            throw new \RuntimeException("price_source tapılmadı: {$this->priceSourceId}");
+            $this->recordParserRunError(
+                $this->parserRunId,
+                'source_missing',
+                "price_source tapılmadı: {$this->priceSourceId} (run zamanı silinib)",
+                null,
+                null,
+                null,
+                ['job' => 'ParseWoltSourceJob', 'price_source_id' => $this->priceSourceId],
+            );
+
+            return;
         }
 
         if (Schema::hasColumn('price_sources', 'source_type') && (string) ($row->source_type ?? '') !== 'wolt') {
